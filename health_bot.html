@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VitalCheck — Corporate Health Diagnostic</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --soil: #3d2b1f;
+    --bark: #5c3d2e;
+    --clay: #8b5e3c;
+    --sand: #c9a87c;
+    --linen: #f0e6d3;
+    --cream: #faf6f0;
+    --moss: #6b7c4e;
+    --sage: #9aad7e;
+    --mist: #e8ddd0;
+    --rust: #a0522d;
+    --gold: #c8963c;
+    --text-dark: #2a1f14;
+    --text-mid: #5c4033;
+    --text-light: #8b7355;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--text-dark);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Background texture ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 20%, rgba(139,94,60,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(107,124,78,0.06) 0%, transparent 50%),
+      url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem 1rem; }
+
+  /* ── SCREEN BASE ── */
+  .screen { display: none; width: 100%; max-width: 680px; animation: fadeUp 0.5s ease; }
+  .screen.active { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── WELCOME SCREEN ── */
+  .welcome-card {
+    background: var(--soil);
+    border-radius: 24px;
+    padding: 4rem 3rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 32px 80px rgba(61,43,31,0.35);
+  }
+  .welcome-card::before {
+    content: '';
+    position: absolute; top: -60px; right: -60px;
+    width: 240px; height: 240px;
+    background: radial-gradient(circle, rgba(200,150,60,0.2) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .welcome-card::after {
+    content: '';
+    position: absolute; bottom: -40px; left: -40px;
+    width: 180px; height: 180px;
+    background: radial-gradient(circle, rgba(154,173,126,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+
+  .logo-mark {
+    width: 72px; height: 72px;
+    background: linear-gradient(135deg, var(--gold), var(--sand));
+    border-radius: 50%;
+    margin: 0 auto 2rem;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem;
+    box-shadow: 0 8px 24px rgba(200,150,60,0.4);
+  }
+
+  .welcome-card h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.8rem;
+    font-weight: 700;
+    color: var(--linen);
+    line-height: 1.1;
+    margin-bottom: 0.5rem;
+  }
+  .welcome-card .tagline {
+    font-size: 0.95rem;
+    color: var(--sand);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+  .welcome-card p {
+    font-size: 1rem;
+    color: rgba(240,230,211,0.7);
+    line-height: 1.7;
+    max-width: 420px;
+    margin: 0 auto 2.5rem;
+  }
+  .welcome-card .phases-info {
+    display: flex; gap: 1rem; justify-content: center; margin-bottom: 2.5rem; flex-wrap: wrap;
+  }
+  .phase-pill {
+    background: rgba(201,168,124,0.15);
+    border: 1px solid rgba(201,168,124,0.3);
+    color: var(--sand);
+    font-size: 0.78rem;
+    padding: 0.4rem 0.9rem;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--gold) 0%, #a07030 100%);
+    color: white;
+    border: none;
+    padding: 1rem 2.5rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: 50px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    box-shadow: 0 8px 24px rgba(200,150,60,0.4);
+    transition: all 0.2s ease;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(200,150,60,0.5); }
+
+  /* ── QUESTION SCREEN ── */
+  .q-header {
+    display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem;
+  }
+  .phase-badge {
+    background: var(--clay);
+    color: var(--cream);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.35rem 0.9rem;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .progress-bar-wrap {
+    flex: 1;
+    height: 4px;
+    background: var(--mist);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--clay), var(--gold));
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+  .q-num {
+    font-size: 0.78rem;
+    color: var(--text-light);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .q-card {
+    background: white;
+    border-radius: 20px;
+    padding: 2.5rem;
+    box-shadow: 0 4px 40px rgba(61,43,31,0.08), 0 1px 4px rgba(61,43,31,0.06);
+    border: 1px solid rgba(201,168,124,0.2);
+  }
+
+  .q-phase-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--clay);
+    font-weight: 600;
+    margin-bottom: 0.6rem;
+  }
+  .q-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.45rem;
+    font-weight: 600;
+    color: var(--soil);
+    line-height: 1.35;
+    margin-bottom: 2rem;
+  }
+
+  .options-grid { display: flex; flex-direction: column; gap: 0.65rem; }
+
+  .option-btn {
+    background: var(--cream);
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    padding: 0.9rem 1.2rem;
+    text-align: left;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    color: var(--text-mid);
+    cursor: pointer;
+    transition: all 0.18s ease;
+    display: flex; align-items: center; gap: 0.75rem;
+    font-weight: 400;
+  }
+  .option-btn .opt-icon {
+    width: 28px; height: 28px; min-width: 28px;
+    border-radius: 8px;
+    background: var(--mist);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--text-light);
+    letter-spacing: 0;
+    transition: all 0.18s ease;
+  }
+  .option-btn:hover {
+    border-color: var(--sand);
+    background: rgba(201,168,124,0.1);
+    color: var(--soil);
+    transform: translateX(4px);
+  }
+  .option-btn:hover .opt-icon {
+    background: var(--sand);
+    color: white;
+  }
+  .option-btn.selected {
+    border-color: var(--clay);
+    background: rgba(139,94,60,0.08);
+    color: var(--soil);
+    font-weight: 500;
+  }
+  .option-btn.selected .opt-icon {
+    background: var(--clay);
+    color: white;
+  }
+
+  /* multi-select note */
+  .multi-note {
+    font-size: 0.78rem;
+    color: var(--text-light);
+    margin-bottom: 1rem;
+    font-style: italic;
+  }
+
+  .q-footer { margin-top: 2rem; display: flex; justify-content: space-between; align-items: center; }
+  .btn-back {
+    background: none; border: 1.5px solid var(--mist);
+    color: var(--text-light); padding: 0.65rem 1.4rem;
+    border-radius: 50px; font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem; cursor: pointer; transition: all 0.18s;
+  }
+  .btn-back:hover { border-color: var(--sand); color: var(--clay); }
+  .btn-next {
+    background: var(--soil); color: var(--linen);
+    border: none; padding: 0.75rem 2rem;
+    border-radius: 50px; font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem; font-weight: 600; cursor: pointer;
+    transition: all 0.18s; opacity: 0.4; pointer-events: none;
+  }
+  .btn-next.ready { opacity: 1; pointer-events: auto; }
+  .btn-next.ready:hover { background: var(--bark); transform: translateY(-1px); }
+
+  /* ── LOADING ── */
+  #loadingScreen {
+    text-align: center; padding: 4rem 2rem;
+  }
+  .loader-ring {
+    width: 80px; height: 80px;
+    border: 4px solid var(--mist);
+    border-top-color: var(--clay);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 2rem;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loader-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem; color: var(--soil); margin-bottom: 0.5rem;
+  }
+  .loader-sub { color: var(--text-light); font-size: 0.9rem; }
+
+  /* ── RESULT SCREEN ── */
+  .result-header {
+    background: var(--soil);
+    border-radius: 20px 20px 0 0;
+    padding: 2.5rem 2.5rem 2rem;
+    position: relative; overflow: hidden;
+  }
+  .result-header::after {
+    content: '';
+    position: absolute; bottom: -1px; left: 0; right: 0; height: 24px;
+    background: white;
+    border-radius: 24px 24px 0 0;
+  }
+  .result-header .greeting { color: var(--sand); font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.4rem; }
+  .result-header h2 { font-family: 'Playfair Display', serif; color: var(--linen); font-size: 2rem; margin-bottom: 0.3rem; }
+  .result-header .subtitle { color: rgba(240,230,211,0.65); font-size: 0.9rem; }
+
+  .result-body {
+    background: white;
+    border-radius: 0 0 20px 20px;
+    padding: 2rem 2.5rem 2.5rem;
+    box-shadow: 0 20px 60px rgba(61,43,31,0.15);
+  }
+
+  .diagnosis-section { margin-bottom: 2rem; }
+  .section-label {
+    font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--clay); font-weight: 600; margin-bottom: 0.8rem;
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--mist); }
+
+  .condition-tag {
+    display: inline-block;
+    background: rgba(160,82,45,0.1);
+    border: 1px solid rgba(160,82,45,0.25);
+    color: var(--rust);
+    padding: 0.4rem 1rem;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+  }
+
+  .diagnosis-text {
+    color: var(--text-mid);
+    line-height: 1.75;
+    font-size: 0.95rem;
+  }
+
+  .remedy-grid { display: grid; gap: 1rem; margin-top: 0.5rem; }
+  .remedy-card {
+    background: var(--cream);
+    border-radius: 12px;
+    padding: 1.1rem 1.3rem;
+    border-left: 3px solid var(--moss);
+    display: flex; gap: 0.8rem; align-items: flex-start;
+  }
+  .remedy-icon { font-size: 1.3rem; line-height: 1; margin-top: 0.1rem; }
+  .remedy-title { font-weight: 600; color: var(--soil); font-size: 0.9rem; margin-bottom: 0.2rem; }
+  .remedy-desc { font-size: 0.85rem; color: var(--text-light); line-height: 1.55; }
+
+  .disclaimer {
+    margin-top: 1.5rem;
+    background: rgba(201,168,124,0.12);
+    border: 1px solid rgba(201,168,124,0.3);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    font-size: 0.8rem;
+    color: var(--text-light);
+    line-height: 1.6;
+  }
+
+  .btn-restart {
+    margin-top: 1.5rem; width: 100%;
+    background: var(--soil); color: var(--linen);
+    border: none; padding: 1rem;
+    border-radius: 12px; font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem; font-weight: 600; cursor: pointer;
+    transition: all 0.2s; letter-spacing: 0.03em;
+  }
+  .btn-restart:hover { background: var(--bark); }
+
+  /* ── result loading ── */
+  .result-loading {
+    padding: 3rem;
+    text-align: center;
+    font-size: 0.95rem;
+    color: var(--text-light);
+  }
+
+  @media (max-width: 480px) {
+    .welcome-card { padding: 2.5rem 1.5rem; }
+    .welcome-card h1 { font-size: 2rem; }
+    .q-card { padding: 1.5rem; }
+    .q-text { font-size: 1.2rem; }
+    .result-body, .result-header { padding-left: 1.5rem; padding-right: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- WELCOME -->
+  <div class="screen active" id="welcomeScreen">
+    <div class="welcome-card">
+      <div class="logo-mark">🌿</div>
+      <div class="tagline">Corporate Wellness</div>
+      <h1>VitalCheck</h1>
+      <p>A 5-minute diagnostic built for modern workplace health. Answer honestly — your results are private and personalized.</p>
+      <div class="phases-info">
+        <span class="phase-pill">10 Phases</span>
+        <span class="phase-pill">27 Questions</span>
+        <span class="phase-pill">Personalized Remedy</span>
+      </div>
+      <button class="btn-primary" onclick="startTest()">Begin Your Assessment →</button>
+    </div>
+  </div>
+
+  <!-- QUESTION -->
+  <div class="screen" id="questionScreen">
+    <div class="q-header">
+      <span class="phase-badge" id="phaseBadge">Phase 1</span>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div>
+      <span class="q-num" id="qNum">1 / 27</span>
+    </div>
+    <div class="q-card">
+      <div class="q-phase-label" id="qPhaseLabel"></div>
+      <div class="q-text" id="qText"></div>
+      <div id="multiNote" class="multi-note" style="display:none">Select all that apply</div>
+      <div class="options-grid" id="optionsGrid"></div>
+      <div class="q-footer">
+        <button class="btn-back" id="btnBack" onclick="goBack()">← Back</button>
+        <button class="btn-next" id="btnNext" onclick="goNext()">Continue →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div class="screen" id="loadingScreen">
+    <div class="loader-ring"></div>
+    <div class="loader-text">Analysing your responses…</div>
+    <div class="loader-sub">Building your personalised health report</div>
+  </div>
+
+  <!-- RESULT -->
+  <div class="screen" id="resultScreen">
+    <div class="result-header">
+      <div class="greeting" id="resultGreeting">Your Report</div>
+      <h2 id="resultName">Health Diagnostic</h2>
+      <div class="subtitle" id="resultSubtitle">Based on your corporate lifestyle profile</div>
+    </div>
+    <div class="result-body">
+      <div id="resultContent" class="result-loading">Generating your report…</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ──────────────────────────────────────────
+//  QUESTIONNAIRE DATA
+// ──────────────────────────────────────────
+const questions = [
+  // Phase 1 — Basic Profile
+  { phase: 1, phaseLabel: "Basic Profile", q: "What is your name?", type: "text", key: "name" },
+  { phase: 1, phaseLabel: "Basic Profile", q: "What is your age range?", type: "single", key: "age",
+    opts: ["18–25","26–35","36–45","46–55","55+"] },
+  { phase: 1, phaseLabel: "Basic Profile", q: "What is your gender?", type: "single", key: "gender",
+    opts: ["Male","Female","Non-binary","Prefer not to say"] },
+  { phase: 1, phaseLabel: "Basic Profile", q: "What type of work do you do?", type: "single", key: "workType",
+    opts: ["Mostly desk/computer work","Hybrid (desk + movement)","Field/physical work","Shift-based / night shifts"] },
+  { phase: 1, phaseLabel: "Basic Profile", q: "How many years have you been working in a corporation?", type: "single", key: "yearsWorking",
+    opts: ["Less than 1 year","1–3 years","3–7 years","7–15 years","15+ years"] },
+  // Phase 2 — Corporate Lifestyle
+  { phase: 2, phaseLabel: "Corporate Lifestyle", q: "How many hours do you typically spend at your desk daily?", type: "single", key: "deskHours",
+    opts: ["Less than 5 hours","5–8 hours","8–11 hours","11+ hours"] },
+  { phase: 2, phaseLabel: "Corporate Lifestyle", q: "How many hours per day do you spend looking at screens?", type: "single", key: "screenHours",
+    opts: ["Less than 4 hours","4–6 hours","6–8 hours","More than 8 hours"] },
+  { phase: 2, phaseLabel: "Corporate Lifestyle", q: "How often do you take breaks while working?", type: "single", key: "breaks",
+    opts: ["Every 30 minutes","Every 1 hour","Every 2–3 hours","Rarely"] },
+  { phase: 2, phaseLabel: "Corporate Lifestyle", q: "Which best describes your physical activity level?", type: "single", key: "activity",
+    opts: ["Sedentary (Little to no exercise)","Light (1–2 days walking/stretching)","Moderate (3–4 days exercise)","Active (5+ days high intensity)"] },
+  { phase: 2, phaseLabel: "Corporate Lifestyle", q: "What is your typical posture while working?", type: "single", key: "posture",
+    opts: ["Ergonomic chair and desk setup","Laptop on desk","Laptop on lap/bed","Frequently slouching"] },
+  // Phase 3 — Sleep
+  { phase: 3, phaseLabel: "Sleep & Recovery", q: "How much sleep are you averaging on work nights?", type: "single", key: "sleepHours",
+    opts: ["Deep Sleeper (8+ hours)","Standard (6–8 hours)","Restless (4–6 hours)","Insomniac (Less than 4 hours)"] },
+  { phase: 3, phaseLabel: "Sleep & Recovery", q: "How would you rate your sleep quality?", type: "single", key: "sleepQuality",
+    opts: ["Excellent","Good","Average","Poor"] },
+  { phase: 3, phaseLabel: "Sleep & Recovery", q: "Do you wake up feeling refreshed?", type: "single", key: "refreshed",
+    opts: ["Always","Sometimes","Rarely","Never"] },
+  // Phase 4 — Primary Concern
+  { phase: 4, phaseLabel: "Primary Health Concern", q: "What is your primary health concern today?", type: "single", key: "primaryConcern",
+    opts: ["Physical Pain (Back, neck, wrists)","Mental Fatigue (Stress, burnout, brain fog)","Digestive Issues (Acidity, bloating)","Eye Strain / Headaches","Low energy or fatigue"] },
+  // Phase 5 — Physical Discomfort
+  { phase: 5, phaseLabel: "Physical Discomfort", q: "Where is the discomfort located?", type: "single", key: "painLocation",
+    opts: ["Lower Back","Neck & Shoulders","Wrists / Hands","General muscle stiffness"] },
+  { phase: 5, phaseLabel: "Physical Discomfort", q: "How often do you experience this pain?", type: "single", key: "painFrequency",
+    opts: ["Rarely","A few times per week","Almost daily","Constant pain"] },
+  // Phase 6 — Mental Health
+  { phase: 6, phaseLabel: "Mental Health & Stress", q: "How often do you feel mentally exhausted?", type: "single", key: "mentalExhaustion",
+    opts: ["Rarely (I enjoy my workdays)","Occasionally","Frequently","Constantly"] },
+  { phase: 6, phaseLabel: "Mental Health & Stress", q: "Do you experience difficulty concentrating?", type: "single", key: "concentration",
+    opts: ["Never","Sometimes","Often","Very often"] },
+  { phase: 6, phaseLabel: "Mental Health & Stress", q: "How stressful is your work environment?", type: "single", key: "stress",
+    opts: ["Low stress","Moderate stress","High stress","Extremely stressful"] },
+  // Phase 7 — Eye Health
+  { phase: 7, phaseLabel: "Eye Health", q: "Do you experience any of these eye symptoms?", type: "multi", key: "eyeSymptoms",
+    opts: ["Dry eyes","Blurry vision","Headaches after screen time","Burning sensation in eyes","None"] },
+  { phase: 7, phaseLabel: "Eye Health", q: "How long do you usually work without looking away from the screen?", type: "single", key: "screenBreak",
+    opts: ["Less than 20 minutes","20–40 minutes","40–60 minutes","More than 1 hour"] },
+  // Phase 8 — Digestive
+  { phase: 8, phaseLabel: "Digestive Health", q: "Do you experience digestive problems?", type: "multi", key: "digestive",
+    opts: ["Acidity","Bloating","Constipation","None"] },
+  { phase: 8, phaseLabel: "Digestive Health", q: "How regular are your meals?", type: "single", key: "mealRegularity",
+    opts: ["Very regular","Mostly regular","Sometimes skip meals","Frequently skip meals"] },
+  // Phase 9 — Diet
+  { phase: 9, phaseLabel: "Dietary Factors", q: "How do you usually fuel your workday?", type: "single", key: "diet",
+    opts: ["Home-cooked balanced meals","Office cafeteria food","Quick snacks","Heavy caffeine / energy drinks"] },
+  { phase: 9, phaseLabel: "Dietary Factors", q: "How many cups of caffeine do you consume daily?", type: "single", key: "caffeine",
+    opts: ["None","1–2 cups","3–4 cups","5+ cups"] },
+  // Phase 10 — Overall
+  { phase: 10, phaseLabel: "Overall Health", q: "How would you rate your overall health?", type: "single", key: "overallHealth",
+    opts: ["Excellent","Good","Average","Poor"] },
+  { phase: 10, phaseLabel: "Overall Health", q: "What would you like to help improve the most?", type: "single", key: "improvement",
+    opts: ["Better sleep","Stress management","Pain relief","Eye health","Energy & focus"] },
+];
+
+// ──────────────────────────────────────────
+//  STATE
+// ──────────────────────────────────────────
+let currentQ = 0;
+const answers = {};
+const optLetters = ['A','B','C','D','E'];
+
+// ──────────────────────────────────────────
+//  NAVIGATION
+// ──────────────────────────────────────────
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startTest() { currentQ = 0; renderQuestion(); show('questionScreen'); }
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  const total = questions.length;
+
+  document.getElementById('phaseBadge').textContent = `Phase ${q.phase}`;
+  document.getElementById('qPhaseLabel').textContent = q.phaseLabel;
+  document.getElementById('qText').textContent = q.q;
+  document.getElementById('qNum').textContent = `${currentQ + 1} / ${total}`;
+  document.getElementById('progressFill').style.width = `${((currentQ) / total) * 100}%`;
+  document.getElementById('btnBack').style.visibility = currentQ === 0 ? 'hidden' : 'visible';
+
+  const multiNote = document.getElementById('multiNote');
+  multiNote.style.display = q.type === 'multi' ? 'block' : 'none';
+
+  const grid = document.getElementById('optionsGrid');
+  grid.innerHTML = '';
+
+  if (q.type === 'text') {
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.placeholder = 'Type your name…';
+    inp.style.cssText = `width:100%;padding:0.9rem 1.2rem;border:1.5px solid var(--mist);border-radius:12px;font-family:'DM Sans',sans-serif;font-size:1rem;color:var(--soil);background:var(--cream);outline:none;transition:border-color 0.2s;`;
+    inp.value = answers[q.key] || '';
+    inp.addEventListener('focus', () => inp.style.borderColor = 'var(--sand)');
+    inp.addEventListener('blur',  () => inp.style.borderColor = 'var(--mist)');
+    inp.addEventListener('input', () => {
+      answers[q.key] = inp.value.trim();
+      updateNext(answers[q.key].length > 0);
+    });
+    grid.appendChild(inp);
+    updateNext((answers[q.key]||'').length > 0);
+    return;
+  }
+
+  const saved = answers[q.key] || (q.type === 'multi' ? [] : null);
+
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    const isSelected = q.type === 'multi' ? saved.includes(opt) : saved === opt;
+    if (isSelected) btn.classList.add('selected');
+
+    btn.innerHTML = `<span class="opt-icon">${optLetters[i]}</span><span>${opt}</span>`;
+    btn.addEventListener('click', () => {
+      if (q.type === 'multi') {
+        let arr = answers[q.key] || [];
+        if (opt === 'None') { arr = arr.includes('None') ? [] : ['None']; }
+        else { arr = arr.filter(x => x !== 'None'); arr.includes(opt) ? arr.splice(arr.indexOf(opt),1) : arr.push(opt); }
+        answers[q.key] = arr;
+        grid.querySelectorAll('.option-btn').forEach((b, idx) => {
+          b.classList.toggle('selected', arr.includes(q.opts[idx]));
+        });
+        updateNext(arr.length > 0);
+      } else {
+        answers[q.key] = opt;
+        grid.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        updateNext(true);
+      }
+    });
+    grid.appendChild(btn);
+  });
+
+  updateNext(q.type === 'multi' ? (saved.length > 0) : saved !== null);
+}
+
+function updateNext(ready) {
+  const btn = document.getElementById('btnNext');
+  btn.classList.toggle('ready', ready);
+}
+
+function goNext() {
+  const q = questions[currentQ];
+  if (!answers[q.key] || (Array.isArray(answers[q.key]) && answers[q.key].length === 0)) return;
+  if (currentQ < questions.length - 1) { currentQ++; renderQuestion(); }
+  else { submitAll(); }
+}
+
+function goBack() {
+  if (currentQ > 0) { currentQ--; renderQuestion(); }
+}
+
+// ──────────────────────────────────────────
+//  SUBMIT & AI DIAGNOSIS
+// ──────────────────────────────────────────
+async function submitAll() {
+  show('loadingScreen');
+
+  const name = answers['name'] || 'there';
+  document.getElementById('resultGreeting').textContent = `Hello, ${name}`;
+  document.getElementById('resultName').textContent = 'Your Health Report';
+
+  // Build prompt
+  const summary = questions.map(q => {
+    const a = answers[q.key];
+    if (!a) return null;
+    return `Q: ${q.q}\nA: ${Array.isArray(a) ? a.join(', ') : a}`;
+  }).filter(Boolean).join('\n\n');
+
+  const prompt = `You are a corporate wellness doctor. Based on the following questionnaire answers, provide:
+1. A likely health condition or concern (2-3 sentences)
+2. 4-5 specific, actionable remedies tailored to a corporate worker's lifestyle
+
+Format your response ONLY as valid JSON (no markdown, no backticks):
+{
+  "condition": "Name of condition",
+  "diagnosis": "Description of the health issue and why the person likely has it based on their answers.",
+  "remedies": [
+    { "icon": "emoji", "title": "Remedy title", "desc": "Actionable 1-2 sentence description" },
+    ...
+  ]
+}
+
+Questionnaire answers:
+${summary}`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{ role: "user", content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+    const text = (data.content || []).map(c => c.text || '').join('');
+    const clean = text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    renderResult(parsed, name);
+  } catch(e) {
+    renderFallback(name);
+  }
+  show('resultScreen');
+}
+
+function renderResult(data, name) {
+  document.getElementById('resultSubtitle').textContent = `Personalised report based on your corporate lifestyle`;
+  const container = document.getElementById('resultContent');
+  container.innerHTML = `
+    <div class="diagnosis-section">
+      <div class="section-label">Identified Concern</div>
+      <div class="condition-tag">${data.condition}</div>
+      <p class="diagnosis-text">${data.diagnosis}</p>
+    </div>
+    <div class="diagnosis-section">
+      <div class="section-label">Your Personalised Remedies</div>
+      <div class="remedy-grid">
+        ${(data.remedies||[]).map(r => `
+          <div class="remedy-card">
+            <div class="remedy-icon">${r.icon}</div>
+            <div>
+              <div class="remedy-title">${r.title}</div>
+              <div class="remedy-desc">${r.desc}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    <div class="disclaimer">⚕️ <strong>Disclaimer:</strong> This report is informational only and not a substitute for professional medical advice. Please consult a healthcare provider for a proper diagnosis and treatment plan.</div>
+    <button class="btn-restart" onclick="restartTest()">Take the Assessment Again</button>
+  `;
+}
+
+function renderFallback(name) {
+  document.getElementById('resultContent').innerHTML = `
+    <div class="diagnosis-section">
+      <div class="condition-tag">General Corporate Wellness Alert</div>
+      <p class="diagnosis-text">Based on your profile, your lifestyle shows patterns commonly associated with corporate health challenges including sedentary behaviour, screen fatigue, and irregular routines.</p>
+    </div>
+    <div class="diagnosis-section">
+      <div class="section-label">General Recommendations</div>
+      <div class="remedy-grid">
+        <div class="remedy-card"><div class="remedy-icon">🧘</div><div><div class="remedy-title">Take micro-breaks</div><div class="remedy-desc">Follow the 20-20-20 rule: every 20 minutes, look 20 feet away for 20 seconds.</div></div></div>
+        <div class="remedy-card"><div class="remedy-icon">🚶</div><div><div class="remedy-title">Move more</div><div class="remedy-desc">Aim for a 10-minute walk every 2 hours to improve circulation and energy.</div></div></div>
+        <div class="remedy-card"><div class="remedy-icon">💧</div><div><div class="remedy-title">Hydrate properly</div><div class="remedy-desc">Drink at least 2.5L of water daily and reduce caffeine after 2 PM.</div></div></div>
+        <div class="remedy-card"><div class="remedy-icon">🌙</div><div><div class="remedy-title">Prioritise sleep</div><div class="remedy-desc">Set a consistent bedtime and avoid screens 1 hour before sleep.</div></div></div>
+      </div>
+    </div>
+    <div class="disclaimer">⚕️ This report is informational only. Please consult a healthcare provider for a proper diagnosis.</div>
+    <button class="btn-restart" onclick="restartTest()">Take the Assessment Again</button>
+  `;
+}
+
+function restartTest() {
+  Object.keys(answers).forEach(k => delete answers[k]);
+  currentQ = 0;
+  show('welcomeScreen');
+}
+</script>
+</body>
+</html>
